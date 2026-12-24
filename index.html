@@ -63,7 +63,7 @@ function card(r,due){
 const c=el('div','',due?'p due':'p'),n=left(r);
 c.append(el('strong',r.name),el('p',r.drug+'، '+r.dose+' باليوم'+(r.how?'، '+r.how:'')),el('p',n>0?'باقي '+n+' يوم':'خلص العلاج'));
 if(due){
-const msg='مرحبا '+r.name+'، نذكرك من صيدلية علا حقي اسماعيل أن موعد تجديد علاجك قرّب. تواصل ويانا حتى نجهزه.';
+const msg='مرحبا '+r.name+'،  نذكرك من صيدلية علا حقي اسماعيل أن موعد تجديد علاجك قرّب. تواصل ويانا حتى نجهزه , نتمنى لكم دوام الصحة';
 const a=el('a','افتح رسالة واتساب','b');a.href='https://wa.me/'+r.phone+'?text='+encodeURIComponent(msg);a.target='_blank';a.rel='noopener';
 c.append(a,btn('تم الإرسال',()=>{r.sent=stage(r);r.upd=Date.now();save();draw()}));
 }else{
