@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تذكير تجديد العلاج</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="صفحة للصيدلية تسجل علاج المريض وتحسب موعد نفاده وتفتح رسالة تذكير جاهزة على واتساب. Medication refill reminder for a pharmacy.">
+<style>
+:root{color-scheme:light;--bg:#eef4f2;--card:#fff;--ink:#12302b;--mute:#566b66;--line:#c9d9d5;--go:#0b7a5c;--on:#fff;--warn:#b4471f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1c19;--card:#172824;--ink:#e4f1ed;--mute:#9db5af;--line:#2d4640;--go:#3cc49a;--on:#06211a;--warn:#ff9a70}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1c19;--card:#172824;--ink:#e4f1ed;--mute:#9db5af;--line:#2d4640;--go:#3cc49a;--on:#06211a;--warn:#ff9a70}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:16px}h1{font-size:1.5rem;margin:0}h2{font-size:1.1rem;margin:24px 0 8px}p{color:var(--mute);margin:4px 0}
+form,.p{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px}
+.p.due{border-inline-start:6px solid var(--warn)}
+label{display:block;margin-bottom:8px}input:not([type=checkbox]){width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+button,a.b{font:inherit;border:1px solid var(--go);border-radius:6px;padding:6px 12px;background:none;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block;margin:6px 0 0 4px}
+a.b,.main{background:var(--go);color:var(--on)}#err{color:var(--warn)}
+</style>
+</head>
+<body>
+<main>
+<h1>تذكير تجديد العلاج</h1>
+<p>البيانات تنحفظ بهذا الجهاز بس. خذ نسخة احتياطية كل يوم.</p>
+<h2>لازم تذكّرهم اليوم</h2>
+<div id="due"></div>
+<h2>إضافة علاج</h2>
+<form id="f">
+<label>اسم المريض<input name="name" required></label>
+<label>رقم الواتساب<input name="phone" inputmode="tel" placeholder="07XXXXXXXXX" required></label>
+<label>العلاج<input name="drug" required></label>
+<label>الكمية المصروفة (عدد الحبات)<input name="qty" inputmode="decimal" required></label>
+<label>عدد الحبات باليوم<input name="dose" inputmode="decimal" required></label>
+<label>طريقة الاستخدام<input name="how" placeholder="مثلاً: بعد الأكل"></label>
+<label>تاريخ البدء<input name="start" type="date" required></label>
+<label><input type="checkbox" required> المريض موافق يستلم تذكير على واتساب</label>
+<div id="err" role="alert"></div>
+<button class="main">حفظ العلاج</button>
+</form>
+<h2>كل المرضى</h2>
+<div id="all"></div>
+<h2>النسخ الاحتياطي</h2>
+<button type="button" id="exp">حفظ نسخة</button>
+<p>استرجاع نسخة (تحل محل القائمة الحالية):</p>
+<input type="file" id="imp" accept=".json">
+<p id="msg" role="status"></p>
+</main>
+<script>
+const KEY='refill-v1',f=document.getElementById('f');
+let list=[];try{list=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){document.getElementById('err').textContent='ما انحفظت البيانات، المتصفح مانع التخزين.'}};
+const latin=s=>s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.').trim();
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const left=r=>Math.floor(r.qty/r.dose)-Math.round((Date.parse(today())-Date.parse(r.start))/864e5);
+const stage=r=>left(r)<=2?2:left(r)<=5?1:0;
+function el(t,text,cls){const e=document.createElement(t);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function btn(text,fn){const b=el('button',text);b.type='button';b.onclick=()=>fn(b);return b}
+function card(r,due){
+const c=el('div','',due?'p due':'p'),n=left(r);
+c.append(el('strong',r.name),el('p',r.drug+'، '+r.dose+' باليوم'+(r.how?'، '+r.how:'')),el('p',n>0?'باقي '+n+' يوم':'خلص العلاج'));
+if(due){
+const msg='مرحبا '+r.name+'، نذكرك من الصيدلية أن موعد تجديد علاجك قرّب. تواصل ويانا حتى نجهزه.';
+const a=el('a','افتح رسالة واتساب','b');a.href='https://wa.me/'+r.phone+'?text='+encodeURIComponent(msg);a.target='_blank';a.rel='noopener';
+c.append(a,btn('تم الإرسال',()=>{r.sent=stage(r);save();draw()}));
+}else{
+c.append(btn('تم التجديد اليوم',()=>{r.start=today();r.sent=0;save();draw()}),
+btn('حذف',b=>{if(b.dataset.ok){list.splice(list.indexOf(r),1);save();draw()}else{b.dataset.ok=1;b.textContent='اضغط مرة ثانية للحذف'}}));
+}
+return c}
+function draw(){
+const due=list.filter(r=>stage(r)>(r.sent||0)),d=document.getElementById('due'),a=document.getElementById('all');
+d.replaceChildren(...due.map(r=>card(r,true)));if(!due.length)d.append(el('p','ماكو أحد اليوم.'));
+a.replaceChildren(...[...list].sort((x,y)=>left(x)-left(y)).map(r=>card(r)));if(!list.length)a.append(el('p','ضيف أول علاج من الاستمارة فوق.'));
+}
+f.onsubmit=e=>{e.preventDefault();
+const r=Object.fromEntries(new FormData(f));
+r.qty=+latin(r.qty);r.dose=+latin(r.dose);
+r.phone=latin(r.phone).replace(/\D/g,'').replace(/^00/,'').replace(/^0/,'964');
+const err=document.getElementById('err');
+if(!(r.qty>0&&r.dose>0)){err.textContent='اكتب الكمية والجرعة كأرقام أكبر من صفر.';return}
+if(!/^9647\d{9}$/.test(r.phone)){err.textContent='اكتب رقم عراقي مثل 07XXXXXXXXX.';return}
+err.textContent='';list.push(r);save();f.reset();f.start.value=today();draw()};
+f.start.value=today();draw();
+document.addEventListener('visibilitychange',draw);
+
+document.getElementById('exp').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(list)],{type:'application/json'}));a.download='backup-'+today()+'.json';document.body.append(a);a.click();a.remove()};
+document.getElementById('imp').onchange=async e=>{const m=document.getElementById('msg');try{const d=JSON.parse(await e.target.files[0].text());
+if(!Array.isArray(d)||!d.every(r=>r&&r.name&&/^9647\d{9}$/.test(r.phone)&&r.qty>0&&r.dose>0&&r.start))throw 0;
+list=d;save();draw();m.textContent='رجعت '+d.length+' سجل.'}catch(x){m.textContent='هذا الملف مو نسخة احتياطية صحيحة.'}e.target.value=''};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
