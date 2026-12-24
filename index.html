@@ -9,91 +9,132 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="claude:search" content="صفحة للصيدلية تسجل علاج المريض وتحسب موعد نفاده وتفتح رسالة تذكير جاهزة على واتساب. Medication refill reminder for a pharmacy.">
 <style>
-:root{color-scheme:light;--bg:#eef4f2;--card:#fff;--ink:#12302b;--mute:#566b66;--line:#c9d9d5;--go:#0b7a5c;--on:#fff;--warn:#b4471f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1c19;--card:#172824;--ink:#e4f1ed;--mute:#9db5af;--line:#2d4640;--go:#3cc49a;--on:#06211a;--warn:#ff9a70}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1c19;--card:#172824;--ink:#e4f1ed;--mute:#9db5af;--line:#2d4640;--go:#3cc49a;--on:#06211a;--warn:#ff9a70}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
-main{max-width:34rem;margin:auto;padding:16px}h1{font-size:1.5rem;margin:0}h2{font-size:1.1rem;margin:24px 0 8px}p{color:var(--mute);margin:4px 0}
-form,.p{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px}
-.p.due{border-inline-start:6px solid var(--warn)}
-label{display:block;margin-bottom:8px}input:not([type=checkbox]){width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
-button,a.b{font:inherit;border:1px solid var(--go);border-radius:6px;padding:6px 12px;background:none;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block;margin:6px 0 0 4px}
-a.b,.main{background:var(--go);color:var(--on)}#err{color:var(--warn)}
+:root{color-scheme:light;--bg:#f3f7f6;--card:#fff;--ink:#17332e;--mute:#637873;--line:#dbe7e4;--go:#0b7a5c;--on:#fff;--warn:#c2571f}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1917;--card:#162522;--ink:#e6f2ef;--mute:#98afa9;--line:#29403b;--go:#41c79f;--on:#05201a;--warn:#ff9d6e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",Tahoma,system-ui,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:36rem;margin:auto;padding:16px}
+header{background:var(--go);color:var(--on);border-radius:16px;padding:20px;text-align:center}
+h1{font-size:1.45rem;margin:0}header p{margin:4px 0 0;color:var(--on)}
+h2{font-size:1.05rem;margin:28px 0 10px;color:var(--go)}p{color:var(--mute);margin:4px 0}
+form,.p{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:10px;box-shadow:0 2px 8px #0000000d}
+.p.due{border-inline-start:5px solid var(--warn)}
+label{display:block;margin-bottom:12px}
+input:not([type=checkbox]):not([type=file]){display:block;width:100%;font:inherit;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus,button:focus-visible{outline:2px solid var(--go);outline-offset:1px}
+input[type=file]{max-width:100%}
+button,a.b{font:inherit;border:1px solid var(--go);border-radius:10px;padding:8px 14px;background:none;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block;margin:8px 0 0 6px}
+a.b,.main{background:var(--go);color:var(--on)}form .main{width:100%;margin:4px 0 0}#err{color:var(--warn)}
+select{display:block;width:100%;font:inherit;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+[hidden]{display:none!important}.med{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.note{color:var(--warn)}
 </style>
 </head>
 <body>
 <main>
-<h1>صيدلية علا حقي اسماعيل</h1>
-<p>تذكير تجديد العلاج</p>
-<p>البيانات تنحفظ بهذا الجهاز بس. خذ نسخة احتياطية كل يوم.</p>
-<h2>لازم تذكّرهم اليوم</h2>
-<div id="due"></div>
-<h2>إضافة علاج</h2>
+<header><h1>صيدلية علا حقي اسماعيل</h1><p>تذكير تجديد العلاج</p></header>
+<form id="lock" hidden><label>رمز القفل<input id="code" type="password" inputmode="numeric"></label><button class="main">فتح</button><p id="lm" class="note"></p></form>
+<div id="app">
+<p id="warn" class="note"></p>
+<h2>لازم تذكّرهم اليوم</h2><div id="due"></div>
+<h2 id="ft">إضافة علاج</h2>
 <form id="f">
 <label>اسم المريض<input name="name" required></label>
 <label>رقم الواتساب<input name="phone" inputmode="tel" placeholder="07XXXXXXXXX" required></label>
 <label>العلاج<input name="drug" required></label>
-<label>الكمية المصروفة (عدد الحبات)<input name="qty" inputmode="decimal" required></label>
-<label>عدد الحبات باليوم<input name="dose" inputmode="decimal" required></label>
-<label>طريقة الاستخدام<input name="how" placeholder="مثلاً: بعد الأكل"></label>
+<label>نوع العلاج<select name="form"><option value="pill">حبوب أو كبسول</option><option value="insulin">أنسولين</option><option value="inhaler">بخاخ</option><option value="drops">قطرة</option></select></label>
+<label id="ln">عدد العبوات<input name="n" inputmode="numeric" value="1"></label>
+<label><span id="ls"></span><input name="size" inputmode="decimal" required></label>
+<label><span id="ld"></span><input name="dose" inputmode="decimal" required></label>
+<label id="lo">الصلاحية بعد الفتح بالأيام (من نشرة المستحضر، اتركها فارغة إذا ماكو)<input name="open" inputmode="numeric"></label>
+<label>طريقة الاستخدام<input name="how"></label>
 <label>تاريخ البدء<input name="start" type="date" required></label>
-<label><input type="checkbox" required> المريض موافق يستلم تذكير على واتساب</label>
-<div id="err" role="alert"></div>
-<button class="main">حفظ العلاج</button>
+<label><input type="checkbox" name="ok" required> المريض موافق على التذكير بالواتساب وحفظ بياناته</label>
+<p id="err" class="note" role="alert"></p>
+<button class="main">حفظ</button><button type="button" id="cancel">مسح الخانات</button>
 </form>
-<h2>كل المرضى</h2>
-<div id="all"></div>
-<h2>النسخ الاحتياطي</h2>
-<button type="button" id="exp">حفظ نسخة</button>
-<p>دمج نسخة من ملف أو من جهاز ثاني:</p>
-<input type="file" id="imp" accept=".json">
-<p id="msg" role="status"></p>
+<h2>المرضى</h2><input id="q" placeholder="بحث بالاسم أو الرقم"><div id="all"></div>
+<h2>النسخ الاحتياطي</h2><button type="button" id="exp">حفظ نسخة</button>
+<p>دمج نسخة من ملف:</p><input type="file" id="imp" accept=".json"><p id="msg"></p>
+<h2>قفل الصفحة</h2><input id="pin" type="password" inputmode="numeric" placeholder="رمز من 4 أرقام أو أكثر"><button type="button" id="setpin">حفظ الرمز</button><button type="button" id="nopin">إلغاء القفل</button><p id="pm"></p>
+<h2>المزامنة بين الأجهزة</h2><p id="sm">غير مفعلة.</p>
+<form id="login" hidden><label>الإيميل<input id="em" type="email" required></label><label>كلمة السر<input id="pw" type="password" required></label><button class="main">دخول</button></form>
+<button type="button" id="out" hidden>تسجيل خروج</button>
+</div>
 </main>
 <script>
-const KEY='refill-v1',f=document.getElementById('f');
-let list=[];try{list=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){document.getElementById('err').textContent='ما انحفظت البيانات، المتصفح مانع التخزين.'}};
-const latin=s=>s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.').trim();
+// للمزامنة: بدل null بإعدادات مشروعك من Firebase
+const FIREBASE_CONFIG=null;
+const KEY='refill-v1',PH='صيدلية علا حقي اسماعيل',$=id=>document.getElementById(id),f=$('f');
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
+const hash=s=>{let h=5381;for(const c of s)h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)};
+const fix=r=>({...r,id:r.id||'o'+hash(r.phone+r.name+r.drug+r.start),upd:r.upd||0,form:r.form||'pill',n:r.n||1,size:r.size||r.qty});
+let list=[],db=null,edit=null;try{list=(JSON.parse(get(KEY))||[]).map(fix)}catch(e){}
+const save=()=>{if(!put(KEY,JSON.stringify(list)))$('err').textContent='ما انحفظت البيانات!'};
+function commit(r){r.upd=Date.now();const i=list.findIndex(x=>x.id===r.id);i<0?list.push(r):list[i]=r;save();if(db)db.doc(r.id).set(r).catch(syncErr);draw()}
+const latin=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.').trim();
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-const left=r=>Math.floor(r.qty/r.dose)-Math.round((Date.parse(today())-Date.parse(r.start))/864e5);
-const stage=r=>left(r)<=2?2:0;
+const left=r=>Math.floor(r.n*Math.min(r.size/r.dose,r.open||Infinity))-Math.round((Date.parse(today())-Date.parse(r.start))/864e5);
+const isDue=r=>left(r)<=2&&r.sent!==2;
 function el(t,text,cls){const e=document.createElement(t);if(text)e.textContent=text;if(cls)e.className=cls;return e}
 function btn(text,fn){const b=el('button',text);b.type='button';b.onclick=()=>fn(b);return b}
-function card(r,due){
-const c=el('div','',due?'p due':'p'),n=left(r);
-c.append(el('strong',r.name),el('p',r.drug+'، '+r.dose+' باليوم'+(r.how?'، '+r.how:'')),el('p',n>0?'باقي '+n+' يوم':'خلص العلاج'));
-if(due){
-const msg='مرحبا '+r.name+'،  نذكرك من صيدلية علا حقي اسماعيل أن موعد تجديد علاجك قرّب. تواصل ويانا حتى نجهزه , نتمنى لكم دوام الصحة';
-const a=el('a','افتح رسالة واتساب','b');a.href='https://wa.me/'+r.phone+'?text='+encodeURIComponent(msg);a.target='_blank';a.rel='noopener';
-c.append(a,btn('تم الإرسال',()=>{r.sent=stage(r);r.upd=Date.now();save();draw()}));
-}else{
-c.append(btn('تم التجديد اليوم',()=>{r.start=today();r.sent=0;r.upd=Date.now();save();draw()}),
-btn('حذف',b=>{if(b.dataset.ok){list.splice(list.indexOf(r),1);save();draw()}else{b.dataset.ok=1;b.textContent='اضغط مرة ثانية للحذف'}}));
-}
+function groups(rs){const m=new Map();for(const r of rs){const k=r.phone+'|'+r.name;m.has(k)||m.set(k,[]);m.get(k).push(r)}return[...m.values()]}
+const status=r=>{const n=left(r);return n>0?'باقي '+n+' يوم':'خلص العلاج'};
+function card(rs,due){
+const p=rs[0],c=el('div','',due?'p due':'p');c.append(el('strong',p.name),el('p',p.phone));
+for(const r of rs){const d=el('div','','med');d.append(el('div',r.drug+(r.how?'، '+r.how:'')),el('p',status(r)));
+if(!due)d.append(btn('تم التجديد',()=>commit({...r,start:today(),sent:0})),btn('تعديل',()=>fill(r,r.id)),
+btn('حذف',b=>{if(b.dataset.ok)commit({id:r.id,del:true});else{b.dataset.ok=1;b.textContent='اضغط مرة ثانية للحذف'}}));
+c.append(d)}
+if(due){const a=el('a','افتح رسالة واتساب','b');a.target='_blank';a.rel='noopener';
+a.href='https://wa.me/'+p.phone+'?text='+encodeURIComponent('مرحبا '+p.name+'، نذكرك من '+PH+' أن موعد تجديد علاجك قرّب. تواصل ويانا حتى نجهزه.');
+c.append(a,btn('تم الإرسال',()=>rs.forEach(r=>commit({...r,sent:2}))))}
+else c.append(btn('إضافة علاج ثاني',()=>fill({name:p.name,phone:p.phone},null)));
 return c}
 function draw(){
-const due=list.filter(r=>stage(r)>(r.sent||0)),d=document.getElementById('due'),a=document.getElementById('all');
-d.replaceChildren(...due.map(r=>card(r,true)));if(!due.length)d.append(el('p','ماكو أحد اليوم.'));
-a.replaceChildren(...[...list].sort((x,y)=>left(x)-left(y)).map(r=>card(r)));if(!list.length)a.append(el('p','ضيف أول علاج من الاستمارة فوق.'));
-}
-f.onsubmit=e=>{e.preventDefault();
-const r=Object.fromEntries(new FormData(f));
-r.qty=+latin(r.qty);r.dose=+latin(r.dose);
+const live=list.filter(r=>!r.del),due=groups(live.filter(isDue)),q=latin($('q').value).toLowerCase(),qp=q.replace(/^0/,'');
+$('due').replaceChildren(...due.map(g=>card(g,true)));if(!due.length)$('due').append(el('p','ماكو أحد اليوم.'));
+const all=groups(live).filter(g=>g[0].name.toLowerCase().includes(q)||g[0].phone.includes(qp));
+$('all').replaceChildren(...all.map(g=>card(g)));if(!all.length)$('all').append(el('p','ماكو نتائج.'));
+const last=+get('lastBackup')||0;$('warn').textContent=live.length&&Date.now()-last>3*864e5?'صارلك فترة ما حافظ نسخة احتياطية.':''}
+const L={pill:['عدد الحبات بالعبوة','عدد الحبات باليوم'],insulin:['عدد الوحدات بالقلم أو الفيالة','الوحدات باليوم (ويا وحدات التهيئة)'],inhaler:['عدد البخات بالعبوة','عدد البخات باليوم'],drops:['عدد القطرات التقريبي بالعبوة','عدد القطرات باليوم (للعينين سوا)']};
+function labels(){const t=f.form.value;$('ls').textContent=L[t][0];$('ld').textContent=L[t][1];$('lo').hidden=t==='pill';if(t==='pill')f.open.value=''}
+f.form.onchange=labels;
+function fill(r,id){f.reset();edit=id;for(const k of ['name','phone','drug','form','n','size','dose','open','how','start'])if(r[k])f[k].value=r[k];f.start.value=r.start||today();f.ok.checked=!!id;$('ft').textContent=id?'تعديل علاج':'إضافة علاج';$('err').textContent='';labels();if(r.name)$('ft').scrollIntoView()}
+$('cancel').onclick=()=>fill({},null);
+f.onsubmit=e=>{e.preventDefault();const r=Object.fromEntries(new FormData(f));delete r.ok;
+for(const k of ['n','size','dose','open'])r[k]=+latin(r[k]||0);
 r.phone=latin(r.phone).replace(/\D/g,'').replace(/^00/,'').replace(/^0/,'964');
-const err=document.getElementById('err');
-if(!(r.qty>0&&r.dose>0)){err.textContent='اكتب الكمية والجرعة كأرقام أكبر من صفر.';return}
-if(!/^9647\d{9}$/.test(r.phone)){err.textContent='اكتب رقم عراقي مثل 07XXXXXXXXX.';return}
-err.textContent='';r.id=Date.now()+'-'+Math.random().toString(36).slice(2);r.upd=Date.now();list.push(r);save();f.reset();f.start.value=today();draw()};
-f.start.value=today();draw();
+if(!(r.n>0&&r.size>0&&r.dose>0&&r.open>=0)){$('err').textContent='اكتب الأرقام بشكل صحيح.';return}
+if(!/^9647\d{9}$/.test(r.phone)){$('err').textContent='اكتب رقم عراقي مثل 07XXXXXXXXX.';return}
+r.id=edit||Date.now().toString(36)+Math.random().toString(36).slice(2);
+const prev=list.find(x=>x.id===r.id);r.sent=prev&&prev.start===r.start?prev.sent||0:0;
+commit(r);fill({},null)};
+$('q').oninput=draw;
+$('exp').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(list)],{type:'application/json'}));a.download='backup-'+today()+'.json';document.body.append(a);a.click();a.remove();put('lastBackup',Date.now());draw()};
+const valid=r=>r&&(r.del?r.id:r.name&&/^9647\d{9}$/.test(r.phone)&&(r.size||r.qty)>0&&r.dose>0&&r.start);
+$('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d)||!d.every(valid))throw 0;
+let k=0;for(const x of d.map(fix)){const i=list.findIndex(o=>o.id===x.id);if(i<0){list.push(x);k++}else if(x.upd>list[i].upd){list[i]=x;k++}else continue;if(db)db.doc(x.id).set(x).catch(syncErr)}
+save();draw();$('msg').textContent='اندمج '+k+' سجل.'}catch(x){$('msg').textContent='الملف مو صحيح.'}e.target.value=''};
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].join('.');
+$('setpin').onclick=async()=>{const v=latin($('pin').value);if(!/^\d{4,}$/.test(v)){$('pm').textContent='اكتب 4 أرقام على الأقل.';return}put('pin',await sha(v));$('pin').value='';$('pm').textContent='انحفظ الرمز.'};
+$('nopin').onclick=()=>{put('pin','');$('pm').textContent='انلغى القفل.'};
+$('lock').onsubmit=async e=>{e.preventDefault();if(await sha(latin($('code').value))===get('pin')){$('lock').hidden=true;$('app').hidden=false}else $('lm').textContent='الرمز غلط.';$('code').value=''};
+if(get('pin')){$('lock').hidden=false;$('app').hidden=true}
+function syncErr(e){$('sm').textContent='خطأ بالمزامنة: '+(e.code||e.message)}
+async function sync(){
+for(const s of ['app','auth','firestore'])await new Promise((ok,no)=>{const t=el('script');t.src='https://www.gstatic.com/firebasejs/10.14.1/firebase-'+s+'-compat.js';t.onload=ok;t.onerror=()=>no(Error('تعذر تحميل Firebase'));document.head.append(t)});
+firebase.initializeApp(FIREBASE_CONFIG);const auth=firebase.auth();let stop=null;
+$('login').onsubmit=e=>{e.preventDefault();auth.signInWithEmailAndPassword($('em').value,$('pw').value).then(()=>$('pw').value='').catch(syncErr)};
+$('out').onclick=()=>auth.signOut();
+auth.onAuthStateChanged(u=>{if(stop)stop();stop=db=null;$('login').hidden=!!u;$('out').hidden=!u;$('sm').textContent=u?'جاري الاتصال…':'سجّل دخول حتى تتزامن.';if(!u)return;
+db=firebase.firestore().collection('users/'+u.uid+'/r');
+stop=db.onSnapshot({includeMetadataChanges:true},s=>{if(s.metadata.fromCache)return;const remote=new Map(s.docs.map(d=>[d.id,d.data()]));
+for(const[id,x]of remote){const i=list.findIndex(o=>o.id===id);if(i<0)list.push(x);else if(x.upd>list[i].upd)list[i]=x}
+for(const r of list)if(!remote.has(r.id)||remote.get(r.id).upd<r.upd)db.doc(r.id).set(r).catch(syncErr);
+save();draw();$('sm').textContent='المزامنة شغالة.'},syncErr)})}
+if(FIREBASE_CONFIG)sync().catch(syncErr);
+fill({},null);draw();
 document.addEventListener('visibilitychange',draw);
-
-document.getElementById('exp').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(list)],{type:'application/json'}));a.download='backup-'+today()+'.json';document.body.append(a);a.click();a.remove()};
-document.getElementById('imp').onchange=async e=>{const m=document.getElementById('msg');try{const d=JSON.parse(await e.target.files[0].text());
-if(!Array.isArray(d)||!d.every(r=>r&&r.name&&/^9647\d{9}$/.test(r.phone)&&r.qty>0&&r.dose>0&&r.start))throw 0;
-const key=r=>r.id||r.phone+'|'+r.name+'|'+r.drug;const map=new Map(list.map(r=>[key(r),r]));let added=0,changed=0;
-for(const r of d){const old=map.get(key(r));if(!old){map.set(key(r),r);added++}else if((r.upd||0)>(old.upd||0)){map.set(key(r),r);changed++}}
-list=[...map.values()];save();draw();m.textContent='انضاف '+added+' وتحدث '+changed+'.'}catch(x){m.textContent='هذا الملف مو نسخة احتياطية صحيحة.'}e.target.value=''};
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
 </script>
 </body>
 </html>
