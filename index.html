@@ -23,7 +23,8 @@ a.b,.main{background:var(--go);color:var(--on)}#err{color:var(--warn)}
 </head>
 <body>
 <main>
-<h1>تذكير تجديد العلاج</h1>
+<h1>صيدلية علا حقي اسماعيل</h1>
+<p>تذكير تجديد العلاج</p>
 <p>البيانات تنحفظ بهذا الجهاز بس. خذ نسخة احتياطية كل يوم.</p>
 <h2>لازم تذكّرهم اليوم</h2>
 <div id="due"></div>
@@ -44,7 +45,7 @@ a.b,.main{background:var(--go);color:var(--on)}#err{color:var(--warn)}
 <div id="all"></div>
 <h2>النسخ الاحتياطي</h2>
 <button type="button" id="exp">حفظ نسخة</button>
-<p>استرجاع نسخة (تحل محل القائمة الحالية):</p>
+<p>دمج نسخة من ملف أو من جهاز ثاني:</p>
 <input type="file" id="imp" accept=".json">
 <p id="msg" role="status"></p>
 </main>
@@ -55,18 +56,18 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){docu
 const latin=s=>s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.').trim();
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const left=r=>Math.floor(r.qty/r.dose)-Math.round((Date.parse(today())-Date.parse(r.start))/864e5);
-const stage=r=>left(r)<=2?2:left(r)<=5?1:0;
+const stage=r=>left(r)<=2?2:0;
 function el(t,text,cls){const e=document.createElement(t);if(text)e.textContent=text;if(cls)e.className=cls;return e}
 function btn(text,fn){const b=el('button',text);b.type='button';b.onclick=()=>fn(b);return b}
 function card(r,due){
 const c=el('div','',due?'p due':'p'),n=left(r);
 c.append(el('strong',r.name),el('p',r.drug+'، '+r.dose+' باليوم'+(r.how?'، '+r.how:'')),el('p',n>0?'باقي '+n+' يوم':'خلص العلاج'));
 if(due){
-const msg='مرحبا '+r.name+'، نذكرك من الصيدلية أن موعد تجديد علاجك قرّب. تواصل ويانا حتى نجهزه.';
+const msg='مرحبا '+r.name+'، نذكرك من صيدلية علا حقي اسماعيل أن موعد تجديد علاجك قرّب. تواصل ويانا حتى نجهزه.';
 const a=el('a','افتح رسالة واتساب','b');a.href='https://wa.me/'+r.phone+'?text='+encodeURIComponent(msg);a.target='_blank';a.rel='noopener';
-c.append(a,btn('تم الإرسال',()=>{r.sent=stage(r);save();draw()}));
+c.append(a,btn('تم الإرسال',()=>{r.sent=stage(r);r.upd=Date.now();save();draw()}));
 }else{
-c.append(btn('تم التجديد اليوم',()=>{r.start=today();r.sent=0;save();draw()}),
+c.append(btn('تم التجديد اليوم',()=>{r.start=today();r.sent=0;r.upd=Date.now();save();draw()}),
 btn('حذف',b=>{if(b.dataset.ok){list.splice(list.indexOf(r),1);save();draw()}else{b.dataset.ok=1;b.textContent='اضغط مرة ثانية للحذف'}}));
 }
 return c}
@@ -82,14 +83,16 @@ r.phone=latin(r.phone).replace(/\D/g,'').replace(/^00/,'').replace(/^0/,'964');
 const err=document.getElementById('err');
 if(!(r.qty>0&&r.dose>0)){err.textContent='اكتب الكمية والجرعة كأرقام أكبر من صفر.';return}
 if(!/^9647\d{9}$/.test(r.phone)){err.textContent='اكتب رقم عراقي مثل 07XXXXXXXXX.';return}
-err.textContent='';list.push(r);save();f.reset();f.start.value=today();draw()};
+err.textContent='';r.id=Date.now()+'-'+Math.random().toString(36).slice(2);r.upd=Date.now();list.push(r);save();f.reset();f.start.value=today();draw()};
 f.start.value=today();draw();
 document.addEventListener('visibilitychange',draw);
 
 document.getElementById('exp').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(list)],{type:'application/json'}));a.download='backup-'+today()+'.json';document.body.append(a);a.click();a.remove()};
 document.getElementById('imp').onchange=async e=>{const m=document.getElementById('msg');try{const d=JSON.parse(await e.target.files[0].text());
 if(!Array.isArray(d)||!d.every(r=>r&&r.name&&/^9647\d{9}$/.test(r.phone)&&r.qty>0&&r.dose>0&&r.start))throw 0;
-list=d;save();draw();m.textContent='رجعت '+d.length+' سجل.'}catch(x){m.textContent='هذا الملف مو نسخة احتياطية صحيحة.'}e.target.value=''};
+const key=r=>r.id||r.phone+'|'+r.name+'|'+r.drug;const map=new Map(list.map(r=>[key(r),r]));let added=0,changed=0;
+for(const r of d){const old=map.get(key(r));if(!old){map.set(key(r),r);added++}else if((r.upd||0)>(old.upd||0)){map.set(key(r),r);changed++}}
+list=[...map.values()];save();draw();m.textContent='انضاف '+added+' وتحدث '+changed+'.'}catch(x){m.textContent='هذا الملف مو نسخة احتياطية صحيحة.'}e.target.value=''};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body>
